@@ -1,4 +1,4 @@
-package com.dbserver.votacao.domain;
+package com.dbserver.votacao.domain.model;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Size;

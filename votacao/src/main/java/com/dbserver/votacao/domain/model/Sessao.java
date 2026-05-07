@@ -1,5 +1,6 @@
-package com.dbserver.votacao.domain;
+package com.dbserver.votacao.domain.model;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
@@ -11,7 +12,6 @@ import java.time.LocalDateTime;
 @Table(name = "sessao")
 public class Sessao {
 
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -21,8 +21,10 @@ public class Sessao {
     @JsonIgnore
     private Pauta pauta;
 
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime dataAbertura = LocalDateTime.now();
 
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime dataEncerramento;
 
     public boolean isAtiva() {

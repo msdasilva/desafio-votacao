@@ -1,5 +1,6 @@
-package com.dbserver.votacao.domain;
+package com.dbserver.votacao.domain.model;
 
+import com.dbserver.votacao.domain.enums.Escolha;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;

@@ -1,8 +1,8 @@
 package com.dbserver.votacao.api.controller.v1;
 
 import com.dbserver.votacao.api.dto.PautaDTO;
-import com.dbserver.votacao.domain.Pauta;
-import com.dbserver.votacao.service.PautaService;
+import com.dbserver.votacao.domain.model.Pauta;
+import com.dbserver.votacao.domain.service.PautaService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -23,7 +23,7 @@ public class PautaController {
     }
 
     @GetMapping("/{id}/buscar")
-    public ResponseEntity<PautaDTO> buscar(@Valid @PathVariable Long id) {
-        return ResponseEntity.status(HttpStatus.OK).body(pautaService.buscarPorId(id));
+    public ResponseEntity<PautaDTO> buscarPauta(@Valid @PathVariable Long id) {
+        return ResponseEntity.status(HttpStatus.OK).body(this.pautaService.buscarPorId(id));
     }
 }

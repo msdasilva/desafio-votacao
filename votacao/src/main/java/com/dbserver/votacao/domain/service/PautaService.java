@@ -1,10 +1,10 @@
-package com.dbserver.votacao.service;
+package com.dbserver.votacao.domain.service;
 
 import com.dbserver.votacao.api.dto.PautaDTO;
-import com.dbserver.votacao.domain.GenericMapper;
-import com.dbserver.votacao.domain.Pauta;
-import com.dbserver.votacao.exception.ResourceNotFoundException;
-import com.dbserver.votacao.repository.PautaRepository;
+import com.dbserver.votacao.api.mapper.GenericMapper;
+import com.dbserver.votacao.domain.model.Pauta;
+import com.dbserver.votacao.api.exception.ResourceNotFoundException;
+import com.dbserver.votacao.domain.repository.PautaRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;

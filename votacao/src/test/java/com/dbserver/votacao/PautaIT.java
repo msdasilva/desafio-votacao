@@ -1,28 +1,27 @@
 package com.dbserver.votacao;
 
 import com.dbserver.votacao.api.dto.PautaDTO;
-import io.restassured.RestAssured;
+import com.dbserver.votacao.domain.repository.PautaRepository;
+import com.dbserver.votacao.domain.repository.SessaoRepository;
 import io.restassured.http.ContentType;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.test.context.ActiveProfiles;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@ActiveProfiles("test")
-class PautaIT {
+class PautaIT extends BaseIT {
 
-    @LocalServerPort
-    private int port;
+    @Autowired
+    private PautaRepository pautaRepository;
 
-    @BeforeEach
-    void setUp() {
-        RestAssured.port = port;
-        RestAssured.enableLoggingOfRequestAndResponseIfValidationFails();
+    @Autowired
+    private SessaoRepository sessaoRepository;
+
+    @Override
+    protected void limparBanco() {
+        sessaoRepository.deleteAll();
+        pautaRepository.deleteAll();
     }
 
     @Test

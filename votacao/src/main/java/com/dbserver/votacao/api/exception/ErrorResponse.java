@@ -1,4 +1,4 @@
-package com.dbserver.votacao.exception;
+package com.dbserver.votacao.api.exception;
 
 import java.time.LocalDateTime;
 import java.util.Map;

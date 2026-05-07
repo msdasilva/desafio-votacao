@@ -1,4 +1,4 @@
-package com.dbserver.votacao.exception;
+package com.dbserver.votacao.api.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
@@ -31,7 +31,7 @@ public class GlobalExceptionHandler {
                 LocalDateTime.now(),
                 HttpStatus.BAD_REQUEST.value(),
                 "Requisição Inválida",
-                ex.getMessage(), // Retornará "Já existe uma pauta..."
+                ex.getMessage(),
                 request.getRequestURI()
         );
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
