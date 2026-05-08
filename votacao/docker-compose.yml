@@ -1,0 +1,35 @@
+version: '3.8'
+
+services:
+  db-votacao:
+    image: postgres:15-alpine
+    container_name: db-votacao
+    environment:
+      POSTGRES_DB: votacaodb
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: secret123
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - votacao-network
+
+  app-votacao:
+    build: .
+    container_name: app-votacao
+    ports:
+      - "8080:8080"
+    depends_on:
+      - db-votacao
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db-votacao:5432/votacaodb
+    networks:
+      - votacao-network
+
+networks:
+  votacao-network:
+    driver: bridge
+
+volumes:
+  pgdata:

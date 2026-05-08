@@ -1,5 +1,6 @@
 package com.dbserver.votacao.api.controller.v1;
 
+import com.dbserver.votacao.api.controller.v1.docs.VotoControllerDocs;
 import com.dbserver.votacao.api.dto.VotoDTO;
 import com.dbserver.votacao.domain.service.VotoService;
 import jakarta.validation.Valid;
@@ -14,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/v1/votos")
 @RequiredArgsConstructor
-public class VotoController {
+public class VotoController implements VotoControllerDocs {
 
     private final VotoService votoService;
 

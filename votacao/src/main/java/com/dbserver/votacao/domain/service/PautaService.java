@@ -13,6 +13,7 @@ import com.dbserver.votacao.domain.repository.PautaRepository;
 import com.dbserver.votacao.domain.repository.SessaoRepository;
 import com.dbserver.votacao.domain.repository.VotoRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
@@ -55,6 +56,7 @@ public class PautaService {
                 .orElseThrow(() -> new ResourceNotFoundException("Pauta não encontrada com ID: " + id));
     }
 
+    @Cacheable(value = "resultados", key = "#pautaId")
     public ResultadoVotacaoDTO contabilizarVotacao(Long pautaId) {
         Pauta pauta = pautaRepository.findById(pautaId)
                 .orElseThrow(() -> new ResourceNotFoundException("Pauta não encontrada"));
@@ -81,6 +83,7 @@ public class PautaService {
 
     }
 
+    @Cacheable(value = "pautas-ativas")
     public List<PautaResumoDTO> buscarPautasAtivas() {
         List<Sessao> sessoesAtivas = sessaoRepository.findAllAtivas(LocalDateTime.now());
         return sessoesAtivas.stream()
@@ -96,6 +99,7 @@ public class PautaService {
                 .toList();
     }
 
+    @Cacheable(value = "pautas-encerradas")
     public List<PautaResumoDTO> buscarPautasEncerradas() {
         List<Sessao> sessoesEncerradas = sessaoRepository.findAllEncerradas(LocalDateTime.now());
         return sessoesEncerradas.stream()

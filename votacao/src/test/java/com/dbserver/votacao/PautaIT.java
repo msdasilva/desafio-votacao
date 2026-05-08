@@ -10,7 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.*;
 
 class PautaIT extends BaseIT {
 
@@ -30,7 +30,7 @@ class PautaIT extends BaseIT {
     }
 
     @Test
-    void mustRegisterPautaWithSuccess() {
+    void deveCadastrarPautaComSucesso() {
 
         // Arrange
         PautaDTO pautaDto = new PautaDTO();
@@ -102,5 +102,4 @@ class PautaIT extends BaseIT {
                 .statusCode(400)
                 .body("message", equalTo("Já existe uma pauta cadastrada com este título."));
     }
-
 }

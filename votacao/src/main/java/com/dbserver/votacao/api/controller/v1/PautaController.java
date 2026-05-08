@@ -1,5 +1,6 @@
 package com.dbserver.votacao.api.controller.v1;
 
+import com.dbserver.votacao.api.controller.v1.docs.PautaControllerDocs;
 import com.dbserver.votacao.api.dto.PautaDTO;
 import com.dbserver.votacao.api.dto.PautaResumoDTO;
 import com.dbserver.votacao.api.dto.ResultadoVotacaoDTO;
@@ -16,7 +17,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/v1/pautas")
 @RequiredArgsConstructor
-public class PautaController {
+public class PautaController implements PautaControllerDocs {
 
     private final PautaService pautaService;
 
