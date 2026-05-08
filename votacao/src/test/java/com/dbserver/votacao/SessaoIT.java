@@ -4,11 +4,13 @@ import com.dbserver.votacao.api.dto.SessaoDTO;
 import com.dbserver.votacao.domain.model.Pauta;
 import com.dbserver.votacao.domain.repository.PautaRepository;
 import com.dbserver.votacao.domain.repository.SessaoRepository;
+import com.dbserver.votacao.domain.service.CpfValidatorClient;
 import com.dbserver.votacao.domain.service.SessaoService;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.time.LocalDateTime;
 
@@ -25,6 +27,9 @@ class SessaoIT extends BaseIT {
 
     @Autowired
     private SessaoService sessaoService;
+
+    @MockitoBean
+    private CpfValidatorClient cpfValidatorClient;
 
     private Pauta pautaExistente;
 

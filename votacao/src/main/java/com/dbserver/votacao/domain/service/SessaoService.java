@@ -22,21 +22,31 @@ public class SessaoService {
 
     public SessaoDTO abrirSessao(SessaoDTO dto) {
 
-        Pauta pauta = pautaRepository.findById(dto.getPautaId())
-                .orElseThrow(() -> new ResourceNotFoundException("Pauta não encontrada"));
+        Pauta pauta = buscarPauta(dto);
+        validarSessao(pauta);
+        Sessao sessao = construirSessao(dto, pauta);
+        return sessaoMapper.toDTO(sessaoRepository.save(sessao));
+    }
 
-        if (sessaoRepository.existsByPautaId(pauta.getId())) {
-            throw new IllegalArgumentException("Esta pauta já possui uma sessão de votação.");
-        }
-
+    private static Sessao construirSessao(SessaoDTO dto, Pauta pauta) {
         Sessao sessao = new Sessao();
         sessao.setPauta(pauta);
         sessao.setDataAbertura(LocalDateTime.now());
 
         int minutos = (dto.getMinutosValidade() != null) ? dto.getMinutosValidade() : 1;
         sessao.setDataEncerramento(sessao.getDataAbertura().plusMinutes(minutos));
+        return sessao;
+    }
 
-        return sessaoMapper.toDTO(sessaoRepository.save(sessao));
+    private void validarSessao(Pauta pauta) {
+        if (sessaoRepository.existsByPautaId(pauta.getId())) {
+            throw new IllegalArgumentException("Esta pauta já possui uma sessão de votação.");
+        }
+    }
+
+    private Pauta buscarPauta(SessaoDTO dto) {
+        return pautaRepository.findById(dto.getPautaId())
+                .orElseThrow(() -> new ResourceNotFoundException("Pauta não encontrada"));
     }
 
     public SessaoDTO buscarPorId(Long id) {
@@ -44,5 +54,4 @@ public class SessaoService {
                 .map(sessaoMapper::toDTO)
                 .orElseThrow(() -> new ResourceNotFoundException("Pauta não encontrada com ID: " + id));
     }
-
 }

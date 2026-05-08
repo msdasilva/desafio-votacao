@@ -3,9 +3,11 @@ package com.dbserver.votacao;
 import com.dbserver.votacao.api.dto.PautaDTO;
 import com.dbserver.votacao.domain.repository.PautaRepository;
 import com.dbserver.votacao.domain.repository.SessaoRepository;
+import com.dbserver.votacao.domain.service.CpfValidatorClient;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
@@ -17,6 +19,9 @@ class PautaIT extends BaseIT {
 
     @Autowired
     private SessaoRepository sessaoRepository;
+
+    @MockitoBean
+    private CpfValidatorClient cpfValidatorClient;
 
     @Override
     protected void limparBanco() {
