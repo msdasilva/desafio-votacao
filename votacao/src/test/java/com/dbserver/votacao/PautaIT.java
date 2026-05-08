@@ -1,6 +1,8 @@
 package com.dbserver.votacao;
 
 import com.dbserver.votacao.api.dto.PautaDTO;
+import com.dbserver.votacao.domain.model.Pauta;
+import com.dbserver.votacao.domain.model.Sessao;
 import com.dbserver.votacao.domain.repository.PautaRepository;
 import com.dbserver.votacao.domain.repository.SessaoRepository;
 import com.dbserver.votacao.domain.service.CpfValidatorClient;
@@ -8,6 +10,8 @@ import io.restassured.http.ContentType;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+import java.time.LocalDateTime;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
@@ -101,5 +105,77 @@ class PautaIT extends BaseIT {
                 .then()
                 .statusCode(400)
                 .body("message", equalTo("Já existe uma pauta cadastrada com este título."));
+    }
+
+    @Test
+    void deveListarPautasAtivasComSucesso() {
+        // ARRANGE - Criação da massa
+        Pauta pautaAtiva = new Pauta();
+        pautaAtiva.setTitulo("Pauta Ativa");
+        pautaAtiva.setDescricao("Descrição Ativa");
+
+        Pauta pautaSalva = pautaRepository.save(pautaAtiva);
+
+        Sessao sessaoAtiva = new Sessao();
+        sessaoAtiva.setDataAbertura(LocalDateTime.now());
+        sessaoAtiva.setDataEncerramento(LocalDateTime.now().plusMinutes(3));
+        sessaoAtiva.setPauta(pautaSalva);
+
+        sessaoRepository.save(sessaoAtiva);
+
+        // ACT & ASSERT
+        given()
+                .contentType(ContentType.JSON)
+                .when()
+                .get("/v1/pautas/ativas")
+                .then()
+                .statusCode(200)
+                .body("$.size()", is(1))
+                .body("[0].titulo", equalTo("Pauta Ativa"));
+    }
+
+    @Test
+    void deveListarPautasEncerradasComSucesso() {
+        // ARRANGE
+        Pauta pautaInativa = new Pauta();
+        pautaInativa.setTitulo("Pauta Encerrada");
+        pautaInativa.setDescricao("Descrição Encerrada");
+
+        Pauta pautaSalvaInativa = pautaRepository.save(pautaInativa);
+
+        Sessao sessaoInativa = new Sessao();
+        sessaoInativa.setDataAbertura(LocalDateTime.now());
+        sessaoInativa.setDataEncerramento(LocalDateTime.now());
+        sessaoInativa.setPauta(pautaSalvaInativa);
+
+        sessaoRepository.save(sessaoInativa);
+
+        // ACT & ASSERT
+        given()
+                .contentType(ContentType.JSON)
+                .when()
+                .get("/v1/pautas/encerradas")
+                .then()
+                .statusCode(200)
+                .body("$.size()", is(1))
+                .body("[0].titulo", equalTo("Pauta Encerrada"));
+    }
+
+    @Test
+    void deveObterResultadoDaVotacaoComSucesso() {
+        // ARRANGE - Criando pauta com votos simulados
+        Pauta pauta = new Pauta();
+        pauta.setTitulo("Votação Eletrônica");
+        pauta.setDescricao("Teste de Resultado");
+        pauta = pautaRepository.save(pauta);
+
+        // ACT & ASSERT
+        given()
+                .pathParam("id", pauta.getId())
+                .contentType(ContentType.JSON)
+                .when()
+                .get("/v1/pautas/{id}/resultado")
+                .then()
+                .statusCode(200);
     }
 }

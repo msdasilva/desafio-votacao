@@ -11,11 +11,11 @@ import java.util.Random;
 @Primary
 public class CpfValidatorFacade implements CpfValidatorClient {
 
-    private Random random = new Random();
+    private final Random random = new Random();
 
     @Override
     public CpfResponseDTO consultarCpf(String cpf) {
-        int sorteio = random.nextInt(3);
+        final int sorteio = random.nextInt(3);
 
         return switch (sorteio) {
             case 0 -> new CpfResponseDTO("ABLE_TO_VOTE");
