@@ -29,7 +29,9 @@ services:
       db-votacao:
         condition: service_healthy
     environment:
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://db-votacao:5432/votacaodb
+      - DB_URL=jdbc:postgresql://db-votacao:5432/votacaodb
+      - DB_USERNAME=admin
+      - DB_PASSWORD=secret123
     networks:
       - votacao-network
 

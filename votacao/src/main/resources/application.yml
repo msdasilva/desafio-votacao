@@ -29,10 +29,7 @@ spring:
   cache:
     cache-names: pautas-ativas, pautas-encerradas, resultados
     caffeine:
-      spec:
-        pautas-ativas: expireAfterWrite=30s,maximumSize=1
-        pautas-encerradas: expireAfterWrite=10m,maximumSize=1
-        resultados: expireAfterWrite=1h,maximumSize=500
+      spec: expireAfterWrite=60s,maximumSize=500
 
 # ===============================
 # SWAGGER (SPRINGDOC)
