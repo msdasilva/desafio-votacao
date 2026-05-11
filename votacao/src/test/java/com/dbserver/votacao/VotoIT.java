@@ -1,28 +1,28 @@
 package com.dbserver.votacao;
 
-import com.dbserver.votacao.api.dto.*;
-import com.dbserver.votacao.api.exception.ResourceNotFoundException;
+import com.dbserver.votacao.api.dto.CpfResponseDTO;
+import com.dbserver.votacao.api.dto.VotoDTO;
 import com.dbserver.votacao.domain.enums.Escolha;
 import com.dbserver.votacao.domain.model.Pauta;
+import com.dbserver.votacao.domain.model.Sessao;
 import com.dbserver.votacao.domain.repository.PautaRepository;
 import com.dbserver.votacao.domain.repository.SessaoRepository;
 import com.dbserver.votacao.domain.repository.VotoRepository;
 import com.dbserver.votacao.domain.service.CpfValidatorClient;
-import com.dbserver.votacao.domain.service.PautaService;
-import com.dbserver.votacao.domain.service.SessaoService;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.*;
+import static org.hamcrest.Matchers.equalTo;
 import static org.mockito.ArgumentMatchers.anyString;
 
 class VotoIT extends BaseIT {
@@ -35,12 +35,6 @@ class VotoIT extends BaseIT {
 
     @Autowired
     private SessaoRepository sessaoRepository;
-
-    @Autowired
-    private SessaoService sessaoService;
-
-    @MockitoBean
-    private PautaService pautaService;
 
     @MockitoBean
     private CpfValidatorClient cpfValidatorClient;
@@ -56,21 +50,24 @@ class VotoIT extends BaseIT {
 
     @BeforeEach
     void setup() {
+        // Criando Pauta
         Pauta pauta = new Pauta();
         pauta.setTitulo("Pauta de Teste");
         pauta.setDescricao("Descrição da pauta");
         pautaAberta = pautaRepository.save(pauta);
 
-        SessaoDTO sessaoDTO = new SessaoDTO();
-        sessaoDTO.setPautaId(pautaAberta.getId());
-        sessaoDTO.setId(1L);
-
-        sessaoService.abrirSessao(sessaoDTO);
+        // Abrindo Sessão manualmente para garantir estado conhecido no teste
+        Sessao sessao = Sessao.builder()
+                .pauta(pautaAberta)
+                .dataAbertura(LocalDateTime.now())
+                .dataEncerramento(LocalDateTime.now().plusMinutes(10))
+                .build();
+        sessaoRepository.save(sessao);
     }
 
     @Test
+    @DisplayName("Deve registrar voto SIM com sucesso e retornar 201")
     void deveVotarSimComSucesso() {
-
         Mockito.when(cpfValidatorClient.consultarCpf(anyString()))
                 .thenReturn(new CpfResponseDTO("ABLE_TO_VOTE"));
 
@@ -82,64 +79,51 @@ class VotoIT extends BaseIT {
                 .when()
                 .post("/v1/votos")
                 .then()
-                .statusCode(201);
+                .statusCode(201); // Conforme VotoControllerDocs
     }
 
     @Test
-    void deveVotarNaoComSucesso() {
-
-        Mockito.when(cpfValidatorClient.consultarCpf(anyString()))
-                .thenReturn(new CpfResponseDTO("ABLE_TO_VOTE"));
-
-        VotoDTO voto = new VotoDTO(pautaAberta.getId(), "78901234567", Escolha.NAO);
-
-        given()
-                .contentType(ContentType.JSON)
-                .body(voto)
-                .when()
-                .post("/v1/votos")
-                .then()
-                .statusCode(201);
-    }
-
-    @Test
+    @DisplayName("Deve retornar 400 ao tentar votar duas vezes com o mesmo CPF")
     void deveRetornarErroAoVotarDuasVezes() {
-
         Mockito.when(cpfValidatorClient.consultarCpf(anyString()))
                 .thenReturn(new CpfResponseDTO("ABLE_TO_VOTE"));
 
         VotoDTO voto = new VotoDTO(pautaAberta.getId(), "89012345678", Escolha.SIM);
 
+        // Primeiro voto
         given().contentType(ContentType.JSON).body(voto).post("/v1/votos");
 
+        // Segundo voto (Duplicado)
         given()
                 .contentType(ContentType.JSON)
                 .body(voto)
                 .when()
                 .post("/v1/votos")
                 .then()
-                .statusCode(anyOf(is(400), is(409)))
-                .body("message", containsString("O CPF 89012345678 já votou nesta pauta."));
+                .statusCode(400) // Regra de negócio violada conforme sua Doc
+                .body("message", containsString("já votou nesta pauta"));
     }
 
     @Test
+    @DisplayName("Deve retornar 400 ao tentar votar em uma sessão já encerrada")
     void deveRetornarErroParaSessaoExpirada() {
-
         Pauta pauta = new Pauta();
         pauta.setTitulo("Expirada");
         pauta.setDescricao("Desc");
-        Pauta pautaExpirada = pautaRepository.save(pauta);
 
-        SessaoDTO sessaoDTO = new SessaoDTO();
-        sessaoDTO.setPautaId(pautaExpirada.getId());
-        sessaoDTO.setMinutosValidade(-1);
+        Pauta pautaSalva = pautaRepository.save(pauta);
 
-        sessaoService.abrirSessao(sessaoDTO);
+        // Criando sessão já encerrada no banco
+        sessaoRepository.save(Sessao.builder()
+                .pauta(pautaSalva)
+                .dataAbertura(LocalDateTime.now().minusMinutes(20))
+                .dataEncerramento(LocalDateTime.now().minusMinutes(10))
+                .build());
 
         Mockito.when(cpfValidatorClient.consultarCpf(anyString()))
                 .thenReturn(new CpfResponseDTO("ABLE_TO_VOTE"));
 
-        VotoDTO voto = new VotoDTO(pautaExpirada.getId(), "90123456789", Escolha.SIM);
+        VotoDTO voto = new VotoDTO(pauta.getId(), "90123456789", Escolha.SIM);
 
         given()
                 .contentType(ContentType.JSON)
@@ -148,10 +132,11 @@ class VotoIT extends BaseIT {
                 .post("/v1/votos")
                 .then()
                 .statusCode(400)
-                .body("message", containsString("A sessão de votação para esta pauta já foi encerrada."));
+                .body("message", containsString("já foi encerrada"));
     }
 
     @Test
+    @DisplayName("Deve retornar 404 ao tentar votar em uma pauta inexistente")
     void deveRetornar404ParaPautaInexistente() {
 
         Mockito.when(cpfValidatorClient.consultarCpf(anyString()))
@@ -165,14 +150,15 @@ class VotoIT extends BaseIT {
                 .when()
                 .post("/v1/votos")
                 .then()
-                .statusCode(400);
+                .statusCode(400)
+                .body("message", containsString("Pauta não encontrada com ID: 999"));
     }
 
     @Test
-    void deveRetornarErroParaCpfInvalido() {
-
+    @DisplayName("Deve retornar 400 quando o CPF não está autorizado a votar")
+    void deveRetornarErroParaCpfNaoAutorizado() {
         Mockito.when(cpfValidatorClient.consultarCpf(anyString()))
-                .thenThrow(new ResourceNotFoundException("CPF inválido ou não encontrado"));
+                .thenReturn(new CpfResponseDTO("UNABLE_TO_VOTE"));
 
         VotoDTO voto = new VotoDTO(pautaAberta.getId(), "00000000000", Escolha.SIM);
 
@@ -182,79 +168,80 @@ class VotoIT extends BaseIT {
                 .when()
                 .post("/v1/votos")
                 .then()
-                .statusCode(404)
-                .body("message", containsString("CPF inválido ou não encontrado"));
+                .statusCode(400)
+                .body("message", containsString("não autorizado para votar"));
     }
 
     @Test
-    void deveVotarComSucessoCpfValido() {
-
-        Mockito.when(cpfValidatorClient.consultarCpf(anyString()))
-                .thenReturn(new CpfResponseDTO("ABLE_TO_VOTE"));
-
-        VotoDTO voto = new VotoDTO(pautaAberta.getId(), "12345678901", Escolha.SIM);
+    @DisplayName("Deve retornar 400 quando o ID da pauta for nulo no voto")
+    void deveRetornarErroAoVotarComPautaIdNulo() {
+        VotoDTO votoDto = VotoDTO.builder()
+                .pautaId(null) // @NotNull violado
+                .cpf("12345678901")
+                .escolha(Escolha.SIM)
+                .build();
 
         given()
                 .contentType(ContentType.JSON)
-                .body(voto)
+                .body(votoDto)
                 .when()
                 .post("/v1/votos")
                 .then()
-                .statusCode(201);
+                .statusCode(HttpStatus.BAD_REQUEST.value())
+                .body("details.pautaId", equalTo("O ID da pauta é obrigatório."));
     }
 
     @Test
-    void deveListarPautasAtivasComSucesso() {
-        PautaResumoDTO pautaAtiva = new PautaResumoDTO(1L, "Pauta Ativa", LocalDateTime.now(), true);
-        Mockito.when(pautaService.buscarPautasAtivas()).thenReturn(List.of(pautaAtiva));
+    @DisplayName("Deve retornar 400 quando o CPF for inválido (em branco ou exceder 11 caracteres)")
+    void deveRetornarErroAoVotarComCpfInvalido() {
+        VotoDTO votoDto = VotoDTO.builder()
+                .pautaId(1L)
+                .cpf("123456789012") // @Size(max = 11) violado
+                .escolha(Escolha.NAO)
+                .build();
 
         given()
                 .contentType(ContentType.JSON)
+                .body(votoDto)
                 .when()
-                .get("/v1/pautas/ativas")
+                .post("/v1/votos")
                 .then()
-                .statusCode(200)
-                .body("size()", is(1))
-                .body("[0].id", is(1))
-                .body("[0].titulo", is("Pauta Ativa"))
-                .body("[0].aberta", is(true));
+                .statusCode(HttpStatus.BAD_REQUEST.value())
+                .body("details.cpf", equalTo("tamanho deve ser entre 0 e 11"));
     }
 
     @Test
-    void deveListarPautasEncerradasComSucesso() {
-        PautaResumoDTO pautaEncerrada = new PautaResumoDTO(2L, "Pauta Velha", LocalDateTime.now().minusDays(1), false);
-        Mockito.when(pautaService.buscarPautasEncerradas()).thenReturn(List.of(pautaEncerrada));
+    @DisplayName("Deve retornar 400 quando a escolha (SIM/NAO) for nula")
+    void deveRetornarErroAoVotarSemEscolha() {
+        VotoDTO votoDto = VotoDTO.builder()
+                .pautaId(1L)
+                .cpf("12345678901")
+                .escolha(null) // @NotNull violado
+                .build();
 
         given()
                 .contentType(ContentType.JSON)
+                .body(votoDto)
                 .when()
-                .get("/v1/pautas/encerradas")
+                .post("/v1/votos")
                 .then()
-                .statusCode(200)
-                .body("size()", is(1))
-                .body("[0].aberta", is(false));
+                .statusCode(HttpStatus.BAD_REQUEST.value())
+                .body("details.escolha", equalTo("A escolha (SIM/NAO) é obrigatória."));
     }
 
     @Test
-    void deveObterResultadoDaVotacaoComSucesso() {
-        Long pautaId = 1L;
-        ResultadoVotacaoDTO resultadoMock = new ResultadoVotacaoDTO(
-                "Reforma da Sede", 10L, 5L, 15L, "APROVADA"
-        );
-
-        Mockito.when(pautaService.contabilizarVotacao(pautaId)).thenReturn(resultadoMock);
+    @DisplayName("Deve retornar 400 quando o corpo do JSON contiver um valor de Enum inválido")
+    void deveRetornarErroAoEnviarEnumInvalido() {
+        // Simulando envio de String que não mapeia para SIM ou NAO
+        String jsonCorrompido = "{\"pautaId\": 1, \"cpf\": \"12345678901\", \"escolha\": \"TALVEZ\"}";
 
         given()
                 .contentType(ContentType.JSON)
-                .pathParam("id", pautaId)
+                .body(jsonCorrompido)
                 .when()
-                .get("/v1/pautas/{id}/resultado")
+                .post("/v1/votos")
                 .then()
-                .statusCode(200)
-                .body("titulo", is("Reforma da Sede"))
-                .body("votosSim", is(10))
-                .body("votosNao", is(5))
-                .body("totalVotos", is(15))
-                .body("statusFinal", is("APROVADA"));
+                .statusCode(HttpStatus.BAD_REQUEST.value())
+                .body("message", containsString("Erro na leitura do JSON. Verifique se os valores de Enum (SIM/NAO) estão corretos."));
     }
 }

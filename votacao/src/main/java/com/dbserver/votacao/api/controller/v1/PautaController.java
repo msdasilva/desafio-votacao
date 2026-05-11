@@ -22,24 +22,23 @@ public class PautaController implements PautaControllerDocs {
     private final PautaService pautaService;
 
     @PostMapping
-    public ResponseEntity<Pauta> criarPauta(@Valid @RequestBody PautaDTO pautaDto) {
-        Pauta pauta = this.pautaService.criarPauta(pautaDto);
-        return ResponseEntity.status(HttpStatus.CREATED).body(pauta);
+    public ResponseEntity<Pauta> cadastrar(@Valid @RequestBody PautaDTO dto) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(this.pautaService.cadastrar(dto));
     }
 
     @GetMapping("/{id}/buscar")
-    public ResponseEntity<PautaDTO> buscarPauta(@Valid @PathVariable Long id) {
+    public ResponseEntity<PautaDTO> buscarPorId(@Valid @PathVariable Long id) {
         return ResponseEntity.status(HttpStatus.OK).body(this.pautaService.buscarPorId(id));
     }
 
     @GetMapping("/ativas")
     public ResponseEntity<List<PautaResumoDTO>> listarAtivas() {
-        return ResponseEntity.status(HttpStatus.OK).body(this.pautaService.buscarPautasAtivas());
+        return ResponseEntity.status(HttpStatus.OK).body(this.pautaService.listarAtivas());
     }
 
     @GetMapping("/encerradas")
     public ResponseEntity<List<PautaResumoDTO>> listarEncerradas() {
-        return ResponseEntity.status(HttpStatus.OK).body(this.pautaService.buscarPautasEncerradas());
+        return ResponseEntity.status(HttpStatus.OK).body(this.pautaService.listarEncerradas());
     }
 
     @GetMapping("/{id}/resultado")

@@ -2,7 +2,7 @@ package com.dbserver.votacao.domain.model;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Size;
-import lombok.Data;
+import lombok.*;
 
 @Data
 @Entity

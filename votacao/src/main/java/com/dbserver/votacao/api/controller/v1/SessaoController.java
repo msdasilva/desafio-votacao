@@ -17,13 +17,13 @@ public class SessaoController implements SessaoControllerDocs {
     private final SessaoService sessaoService;
 
     @PostMapping
-    public ResponseEntity<SessaoDTO> abrirSessao(@Valid @RequestBody SessaoDTO sessaoDTO) {
-        SessaoDTO sessaoAberta = this.sessaoService.abrirSessao(sessaoDTO);
+    public ResponseEntity<SessaoDTO> abrir(@Valid @RequestBody SessaoDTO sessaoDTO) {
+        SessaoDTO sessaoAberta = this.sessaoService.abrir(sessaoDTO);
         return ResponseEntity.status(HttpStatus.CREATED).body(sessaoAberta);
     }
 
     @GetMapping("/{id}/buscar")
-    public ResponseEntity<SessaoDTO> buscarSessao(@Valid @PathVariable Long id) {
-        return ResponseEntity.status(HttpStatus.OK).body(this.sessaoService.buscarPorId(id));
+    public ResponseEntity<SessaoDTO> obterPorId(@Valid @PathVariable Long id) {
+        return ResponseEntity.status(HttpStatus.OK).body(this.sessaoService.obterPorId(id));
     }
 }

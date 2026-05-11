@@ -29,22 +29,21 @@ public class PautaService {
     private final VotoRepository votoRepository;
     private final GenericMapper mapper;
 
-    public Pauta criarPauta(PautaDTO pautaDTO) {
-        validarPauta(pautaDTO);
+    public Pauta cadastrar(PautaDTO pautaDTO) {
+        validarUnicidade(pautaDTO);
         Pauta pauta = this.mapper.map(pautaDTO, Pauta.class);
-        return salvarPauta(pauta);
+        return persistir(pauta);
     }
 
-    private Pauta salvarPauta(Pauta pauta) {
+    private Pauta persistir(Pauta pauta) {
         try {
-            Pauta pautaSalva = pautaRepository.saveAndFlush(pauta);
-            return this.pautaRepository.save(pautaSalva);
+            return this.pautaRepository.save(pauta);
         } catch (DataIntegrityViolationException e) {
             throw new IllegalArgumentException("Erro de consistência: este título acabou de ser ocupado.");
         }
     }
 
-    private void validarPauta(PautaDTO pautaDTO) {
+    private void validarUnicidade(PautaDTO pautaDTO) {
         if (pautaRepository.existsByTitulo(pautaDTO.getTitulo())) {
             throw new IllegalArgumentException("Já existe uma pauta cadastrada com este título.");
         }
@@ -64,7 +63,7 @@ public class PautaService {
         long totalSim = votoRepository.countByPautaIdAndEscolha(pautaId, Escolha.SIM);
         long totalNao = votoRepository.countByPautaIdAndEscolha(pautaId, Escolha.NAO);
 
-        String resultadoVotacao = String.valueOf(buscarResultaVotacao(totalSim, totalNao));
+        String resultadoVotacao = String.valueOf(definirResultado(totalSim, totalNao));
 
         return new ResultadoVotacaoDTO(
                 pauta.getTitulo(),
@@ -75,7 +74,7 @@ public class PautaService {
         );
     }
 
-    private static ResultadoVotacao buscarResultaVotacao(long totalSim, long totalNao) {
+    private static ResultadoVotacao definirResultado(long totalSim, long totalNao) {
         if(totalSim > totalNao) {
             return ResultadoVotacao.APROVADA;
         }
@@ -84,7 +83,7 @@ public class PautaService {
     }
 
     @Cacheable(value = "pautas-ativas")
-    public List<PautaResumoDTO> buscarPautasAtivas() {
+    public List<PautaResumoDTO> listarAtivas() {
         List<Sessao> sessoesAtivas = sessaoRepository.findAllAtivas(LocalDateTime.now());
         return sessoesAtivas.stream()
                 .map(sessao -> {
@@ -100,7 +99,7 @@ public class PautaService {
     }
 
     @Cacheable(value = "pautas-encerradas")
-    public List<PautaResumoDTO> buscarPautasEncerradas() {
+    public List<PautaResumoDTO> listarEncerradas() {
         List<Sessao> sessoesEncerradas = sessaoRepository.findAllEncerradas(LocalDateTime.now());
         return sessoesEncerradas.stream()
                 .map(sessao -> {

@@ -25,45 +25,41 @@ public class VotoService {
     private final CpfValidatorClient cpfValidatorClient;
 
     @Transactional
-    public VotoDTO registrarVoto(VotoDTO votoDTO) {
+    public VotoDTO registrar(VotoDTO dto) {
 
-        Voto voto = votoMapper.toEntity(votoDTO);
+        validarElegibilidadeEleitor(dto.getCpf());
+        Pauta pauta = consultarPauta(dto.getPautaId());
+        validarSessao(pauta.getId());
+        validarUnicidadeVoto(pauta.getId(), dto.getCpf());
 
-        validarStatusCpf(voto.getCpf());
-        Long pautaId = voto.getPauta().getId();
-        Pauta pauta = buscarPauta(pautaId);
-        Sessao sessao = validarSessaoAbertaParaPauta(pautaId);
-        validarSessaoAtiva(sessao);
-        validarJaVotou(pautaId, voto);
+        Voto voto = votoMapper.toEntity(dto);
         voto.setPauta(pauta);
 
         return votoMapper.toDTO(votoRepository.save(voto));
     }
 
-    private void validarJaVotou(Long pautaId, Voto voto) {
-        boolean jaVotou = votoRepository.existsByPautaIdAndCpf(pautaId, voto.getCpf());
+    private void validarUnicidadeVoto(Long pautaId, String cpf) {
+        boolean jaVotou = votoRepository.existsByPautaIdAndCpf(pautaId, cpf);
         if (jaVotou) {
-            throw new BusinessException("O CPF " + voto.getCpf() + " já votou nesta pauta.");
+            throw new BusinessException("O CPF " + cpf + " já votou nesta pauta.");
         }
     }
 
-    private static void validarSessaoAtiva(Sessao sessao) {
+    private void validarSessao(Long pautaId) {
+        Sessao sessao = sessaoRepository.findByPautaId(pautaId)
+                .orElseThrow(() -> new BusinessException("A votação não está aberta para esta pauta."));
+
         if (!sessao.isAtiva()) {
             throw new BusinessException("A sessão de votação para esta pauta já foi encerrada.");
         }
     }
 
-    private Sessao validarSessaoAbertaParaPauta(Long pautaId) {
-        return sessaoRepository.findByPautaId(pautaId)
-                .orElseThrow(() -> new BusinessException("A votação não está aberta para esta pauta."));
-    }
-
-    private Pauta buscarPauta(Long pautaId) {
+    private Pauta consultarPauta(Long pautaId) {
         return pautaRepository.findById(pautaId)
                 .orElseThrow(() -> new BusinessException("Pauta não encontrada com ID: " + pautaId));
     }
 
-    private void validarStatusCpf(String cpf) {
+    private void validarElegibilidadeEleitor(String cpf) {
         CpfResponseDTO response = cpfValidatorClient.consultarCpf(cpf);
         if ("UNABLE_TO_VOTE".equals(response.status())) {
             throw new BusinessException("CPF não autorizado para votar nesta sessão.");

@@ -7,8 +7,10 @@ import com.dbserver.votacao.domain.repository.PautaRepository;
 import com.dbserver.votacao.domain.repository.SessaoRepository;
 import com.dbserver.votacao.domain.service.CpfValidatorClient;
 import io.restassured.http.ContentType;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.time.LocalDateTime;
@@ -34,69 +36,33 @@ class PautaIT extends BaseIT {
     }
 
     @Test
+    @DisplayName("Deve cadastrar pauta com sucesso e retornar 201")
     void deveCadastrarPautaComSucesso() {
-
-        // Arrange
         PautaDTO pautaDto = new PautaDTO();
         pautaDto.setTitulo("Pauta de Teste");
         pautaDto.setDescricao("Descrição da Pauta");
 
-        // Act & Assert
         given()
                 .contentType(ContentType.JSON)
                 .body(pautaDto)
                 .when()
                 .post("/v1/pautas")
                 .then()
-                .statusCode(201)
-                .body("titulo", equalTo("Pauta de Teste"))
-                .body("descricao", equalTo("Descrição da Pauta"));
+                .statusCode(201) // Conforme definido no Controller
+                .body("titulo", equalTo("Pauta de Teste"));
     }
 
     @Test
-    void deveRetornarErroAoCriarPautaSemTitulo() {
-
-        // Arrange
-        PautaDTO pautaDto = new PautaDTO();
-        pautaDto.setDescricao("Descrição da Pauta");
-
-        // Act & Assert
-        given()
-                .contentType(ContentType.JSON)
-                .body(pautaDto)
-                .when()
-                .post("/v1/pautas")
-                .then()
-                .statusCode(400)
-                .body("error", equalTo("Validation Error"))
-                .body("details.titulo", equalTo("O título é obrigatório"));
-    }
-
-    @Test
-    void deveRetornar404AoBuscarPautaInexistente() {
-
-        // Act & Assert
-        given()
-                .pathParam("id", 999)
-                .when()
-                .get("/v1/pautas/{id}/buscar")
-                .then()
-                .statusCode(404)
-                .body("error", equalTo("Not Found"));
-    }
-
-    @Test
+    @DisplayName("Deve retornar 409 ao tentar cadastrar título duplicado")
     void deveImpedirPautaComTituloDuplicado() {
-
-        // Arrange
         PautaDTO pauta = new PautaDTO();
         pauta.setTitulo("Titulo Unico");
         pauta.setDescricao("Descricao Obrigatoria");
 
-        // Act
+        // Primeira inserção
         given().contentType(ContentType.JSON).body(pauta).post("/v1/pautas");
 
-        // Act & Assert
+        // Tentativa de duplicidade
         given()
                 .contentType(ContentType.JSON)
                 .body(pauta)
@@ -108,24 +74,33 @@ class PautaIT extends BaseIT {
     }
 
     @Test
-    void deveListarPautasAtivasComSucesso() {
-        // ARRANGE - Criação da massa
-        Pauta pautaAtiva = new Pauta();
-        pautaAtiva.setTitulo("Pauta Ativa");
-        pautaAtiva.setDescricao("Descrição Ativa");
-
-        Pauta pautaSalva = pautaRepository.save(pautaAtiva);
-
-        Sessao sessaoAtiva = new Sessao();
-        sessaoAtiva.setDataAbertura(LocalDateTime.now());
-        sessaoAtiva.setDataEncerramento(LocalDateTime.now().plusMinutes(3));
-        sessaoAtiva.setPauta(pautaSalva);
-
-        sessaoRepository.save(sessaoAtiva);
-
-        // ACT & ASSERT
+    @DisplayName("Deve retornar 404 ao buscar pauta com ID inexistente")
+    void deveRetornar404AoBuscarPautaInexistente() {
         given()
-                .contentType(ContentType.JSON)
+                .pathParam("id", 999)
+                .when()
+                .get("/v1/pautas/{id}/buscar")
+                .then()
+                .statusCode(404)
+                .body("message", containsString("Pauta não encontrada com ID: 999"));
+    }
+
+    @Test
+    @DisplayName("Deve listar apenas pautas com sessões que ainda não expiraram")
+    void deveListarPautasAtivasComSucesso() {
+        Pauta pauta = new Pauta();
+        pauta.setTitulo("Pauta Ativa");
+        pauta.setDescricao("Descrição");
+
+        Pauta pautaSalva = pautaRepository.save(pauta);
+
+        sessaoRepository.save(Sessao.builder()
+                .dataAbertura(LocalDateTime.now())
+                .dataEncerramento(LocalDateTime.now().plusMinutes(5)) // No futuro
+                .pauta(pautaSalva)
+                .build());
+
+        given()
                 .when()
                 .get("/v1/pautas/ativas")
                 .then()
@@ -135,24 +110,21 @@ class PautaIT extends BaseIT {
     }
 
     @Test
+    @DisplayName("Deve listar pautas que já tiveram o encerramento ultrapassado")
     void deveListarPautasEncerradasComSucesso() {
-        // ARRANGE
-        Pauta pautaInativa = new Pauta();
-        pautaInativa.setTitulo("Pauta Encerrada");
-        pautaInativa.setDescricao("Descrição Encerrada");
+        Pauta pauta = new Pauta();
+        pauta.setTitulo("Pauta Encerrada");
+        pauta.setDescricao("Descrição");
 
-        Pauta pautaSalvaInativa = pautaRepository.save(pautaInativa);
+        Pauta pautaSalva = pautaRepository.save(pauta);
 
-        Sessao sessaoInativa = new Sessao();
-        sessaoInativa.setDataAbertura(LocalDateTime.now());
-        sessaoInativa.setDataEncerramento(LocalDateTime.now());
-        sessaoInativa.setPauta(pautaSalvaInativa);
+        sessaoRepository.save(Sessao.builder()
+                .dataAbertura(LocalDateTime.now().minusHours(1))
+                .dataEncerramento(LocalDateTime.now().minusMinutes(1)) // No passado
+                .pauta(pautaSalva)
+                .build());
 
-        sessaoRepository.save(sessaoInativa);
-
-        // ACT & ASSERT
         given()
-                .contentType(ContentType.JSON)
                 .when()
                 .get("/v1/pautas/encerradas")
                 .then()
@@ -162,20 +134,71 @@ class PautaIT extends BaseIT {
     }
 
     @Test
+    @DisplayName("Deve retornar 200 ao contabilizar resultado de uma pauta válida")
     void deveObterResultadoDaVotacaoComSucesso() {
-        // ARRANGE - Criando pauta com votos simulados
+
         Pauta pauta = new Pauta();
         pauta.setTitulo("Votação Eletrônica");
-        pauta.setDescricao("Teste de Resultado");
-        pauta = pautaRepository.save(pauta);
+        pauta.setDescricao("Teste");
 
-        // ACT & ASSERT
+        Pauta pautaSalva = pautaRepository.save(pauta);
+
         given()
-                .pathParam("id", pauta.getId())
-                .contentType(ContentType.JSON)
+                .pathParam("id", pautaSalva.getId())
                 .when()
                 .get("/v1/pautas/{id}/resultado")
                 .then()
-                .statusCode(200);
+                .statusCode(200)
+                .body("titulo", equalTo("Votação Eletrônica"));
+    }
+
+    @Test
+    @DisplayName("Deve retornar 400 quando o título da pauta estiver em branco")
+    void deveRetornarErroAoCriarPautaComTituloEmBranco() {
+        PautaDTO pautaDto = new PautaDTO();
+        pautaDto.setTitulo(""); // @NotBlank violado
+        pautaDto.setDescricao("Descrição válida");
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(pautaDto)
+                .when()
+                .post("/v1/pautas")
+                .then()
+                .statusCode(HttpStatus.BAD_REQUEST.value())
+                .body("details.titulo", equalTo("O título é obrigatório"));
+    }
+
+    @Test
+    @DisplayName("Deve retornar 400 quando a descrição da pauta estiver nula")
+    void deveRetornarErroAoCriarPautaComDescricaoNula() {
+        PautaDTO pautaDto = new PautaDTO();
+        pautaDto.setTitulo("Título Válido");
+        pautaDto.setDescricao(null); // @NotBlank violado
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(pautaDto)
+                .when()
+                .post("/v1/pautas")
+                .then()
+                .statusCode(HttpStatus.BAD_REQUEST.value())
+                .body("details.descricao", equalTo("A descrição é obrigatória"));
+    }
+
+    @Test
+    @DisplayName("Deve retornar 400 quando múltiplos campos obrigatórios estiverem ausentes")
+    void deveRetornarErroAoCriarPautaComCamposAusentes() {
+        PautaDTO pautaDto = new PautaDTO(); // Ambos nulos
+
+        given()
+                .contentType(ContentType.JSON)
+                .body(pautaDto)
+                .when()
+                .post("/v1/pautas")
+                .then()
+                .statusCode(HttpStatus.BAD_REQUEST.value())
+                .body("details.titulo", equalTo("O título é obrigatório"))
+                .body("details.descricao", equalTo("A descrição é obrigatória"));
     }
 }

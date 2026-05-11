@@ -20,8 +20,8 @@ public class VotoController implements VotoControllerDocs {
     private final VotoService votoService;
 
     @PostMapping
-    public ResponseEntity<VotoDTO> registrarVoto(@Valid @RequestBody VotoDTO votoDTO) {
-        VotoDTO voteRegistration = this.votoService.registrarVoto(votoDTO);
-        return ResponseEntity.status(HttpStatus.CREATED).body(voteRegistration);
+    public ResponseEntity<VotoDTO> registrar(@Valid @RequestBody VotoDTO votoDTO) {
+        VotoDTO registrado = this.votoService.registrar(votoDTO);
+        return ResponseEntity.status(HttpStatus.CREATED).body(registrado);
     }
 }
