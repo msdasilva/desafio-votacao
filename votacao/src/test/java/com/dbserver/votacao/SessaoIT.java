@@ -169,15 +169,11 @@ class SessaoIT extends BaseIT {
     @Test
     @DisplayName("Deve aceitar a requisição quando minutosValidade for nulo (assumindo valor padrão no Service)")
     void deveAceitarSessaoComMinutosValidadeNulo() {
-        // Como não há @NotNull em minutosValidade, o Bean Validation deve passar
-        // e o seu Service deve aplicar o default de 1 minuto.
 
         SessaoDTO sessaoDto = new SessaoDTO();
         sessaoDto.setPautaId(1L);
         sessaoDto.setMinutosValidade(null);
 
-        // Nota: Este teste pode retornar 404 se a pauta 1 não existir,
-        // mas o foco aqui é que ele NÃO retorne 400 (Validation Error).
         given()
                 .contentType(ContentType.JSON)
                 .body(sessaoDto)

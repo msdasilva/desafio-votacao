@@ -232,7 +232,6 @@ class VotoIT extends BaseIT {
     @Test
     @DisplayName("Deve retornar 400 quando o corpo do JSON contiver um valor de Enum inválido")
     void deveRetornarErroAoEnviarEnumInvalido() {
-        // Simulando envio de String que não mapeia para SIM ou NAO
         String jsonCorrompido = "{\"pautaId\": 1, \"cpf\": \"12345678901\", \"escolha\": \"TALVEZ\"}";
 
         given()

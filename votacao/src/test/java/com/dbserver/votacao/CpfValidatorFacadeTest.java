@@ -27,7 +27,6 @@ class CpfValidatorFacadeTest {
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-        // Injetando o mock do Random via Reflection para garantir o controle total do sorteio
         ReflectionTestUtils.setField(cpfValidatorFacade, "random", randomMock);
     }
 
